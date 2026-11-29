@@ -71,6 +71,7 @@ export default function MoodNotesScreen() {
 
   const [mood, setMood] = useState(0);
 
+  const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
     const loadNotes = async () => {
@@ -94,6 +95,17 @@ export default function MoodNotesScreen() {
     }
     if (mood === 0) {
       Alert.alert('Please pick a mood from 1 to 5.');
+      return;
+    }
+
+    if (editingId) {
+      const updatedNotes = notes.map((n) => n.id === editingId ? { ...n, text: note.text.trim(), mood } : n);
+      setNotes(updatedNotes);
+      await AsyncStorage.setItem('moodNotes', JSON.stringify(updatedNotes));
+      setEditingId(null);
+      setNote({ text: '', createdAt: '', id: '', syncStatus: '', mood: 0 });
+      setMood(0);
+      setStatus('Note updated on this device.');
       return;
     }
 
@@ -142,15 +154,28 @@ export default function MoodNotesScreen() {
         renderItem={({ item }) => (
           <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 4 }}>
             <TouchableOpacity
+              //delete button to delete the note
               style={{ borderWidth: 1, borderColor: 'gray', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginRight: 8 }}
               onPress={async () => {
                 const updatedNotes = notes.filter((n) => n.id !== item.id);
                 setNotes(updatedNotes);
                 await AsyncStorage.setItem('moodNotes', JSON.stringify(updatedNotes));
                 setStatus('Note deleted from this device.');
-              }}
-            >
+              }}>
               <Text style={{ fontSize: 12, color: 'red' }}>Delete</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              //edit button to edit the note and save over the old note
+              style={{ borderWidth: 1, borderColor: 'gray', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginRight: 8 }}
+              onPress={() => {
+                const noteToEdit = notes.find((n) => n.id === item.id);
+                if (noteToEdit) {
+                  setNote(noteToEdit);
+                  setMood(noteToEdit.mood);
+                  setEditingId(item.id);
+                }
+              }}>
+              <Text style={{ fontSize: 12, color: 'blue' }}>Edit</Text>
             </TouchableOpacity>
             <Text style={[styles.flatListText, { flex: 1 }]}>{item.createdAt} - {item.text} mood: {item.mood} ({item.syncStatus})</Text>
           </View>
