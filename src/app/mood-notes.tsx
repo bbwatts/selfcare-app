@@ -1,4 +1,3 @@
-import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useState, useEffect } from "react";
 import { View, TextInput, Button, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from "react-native";
 import * as SQLite from "expo-sqlite";
