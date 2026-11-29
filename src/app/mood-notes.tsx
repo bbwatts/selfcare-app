@@ -1,6 +1,7 @@
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { useState, useEffect } from "react";
 import { View, TextInput, Button, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from "react-native";
+import * as SQLite from "expo-sqlite";
 
 type MoodNote = {
   text: string;
@@ -61,6 +62,8 @@ const styles = StyleSheet.create({
   },
 });
 
+const db = SQLite.openDatabaseSync('notes.db');
+
 export default function MoodNotesScreen() {
 
   const [note, setNote] = useState<MoodNote>({text: '', createdAt: '', id: '', syncStatus: '', mood: 0});
@@ -74,17 +77,13 @@ export default function MoodNotesScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
-    const loadNotes = async () => {
       try {
-      const savedNotes = await AsyncStorage.getItem('moodNotes');
-      if (savedNotes) {
-        setNotes(JSON.parse(savedNotes));
-      }} 
-      catch {
-        setStatus('Unable to load your notes.');
+        db.execSync(`CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY NOT NULL, text TEXT NOT NULL, createdAt TEXT NOT NULL, mood INTEGER NOT NULL, syncStatus TEXT NOT NULL);`);
+        const savedNotes = db.getAllSync<MoodNote>('SELECT * FROM notes');
+        setNotes(savedNotes);
+      } catch {
+          setStatus('Unable to load your notes.');
       }
-    };
-    loadNotes();
   }, []);
 
   const saveNote = async () => {
@@ -106,7 +105,7 @@ export default function MoodNotesScreen() {
     if (editingId) {
       const updatedNotes = notes.map((n) => n.id === editingId ? { ...n, text: note.text.trim(), mood } : n);
       setNotes(updatedNotes);
-      await AsyncStorage.setItem('moodNotes', JSON.stringify(updatedNotes));
+      db.runSync('UPDATE notes SET text = ?, mood = ?, syncStatus = ? WHERE id = ?', [note.text.trim(), mood, 'pending', editingId]);
       setEditingId(null);
       setNote({ text: '', createdAt: '', id: '', syncStatus: '', mood: 0 });
       setMood(0);
@@ -117,7 +116,7 @@ export default function MoodNotesScreen() {
     const newNote = { text: note.text.trim(), createdAt: new Date().toLocaleString(), id: Date.now().toString(), syncStatus: 'pending', mood };
     const updatedNotes = [...notes, newNote];
     setNotes(updatedNotes);
-    await AsyncStorage.setItem('moodNotes', JSON.stringify(updatedNotes));
+    db.runSync('INSERT INTO notes (id, text, createdAt, mood, syncStatus) VALUES (?, ?, ?, ?, ?)', [newNote.id, newNote.text, newNote.createdAt, newNote.mood, newNote.syncStatus]);
     setNote({ text: '', createdAt: '', id: '', syncStatus: '', mood: 0 });
     setMood(0);
     setStatus('Note saved on this device.');
@@ -168,7 +167,7 @@ export default function MoodNotesScreen() {
               onPress={async () => {
                 const updatedNotes = notes.filter((n) => n.id !== item.id);
                 setNotes(updatedNotes);
-                await AsyncStorage.setItem('moodNotes', JSON.stringify(updatedNotes));
+                db.runSync('DELETE FROM notes WHERE id = ?', [item.id]);
                 setStatus('Note deleted from this device.');
               }}>
               <Text style={{ fontSize: 12, color: 'red' }}>Delete</Text>
@@ -194,5 +193,3 @@ export default function MoodNotesScreen() {
     </View>
   );
 }
-
-// still need to handle error when saving to AsyncStorage, and also need to implement the sync functionality.
