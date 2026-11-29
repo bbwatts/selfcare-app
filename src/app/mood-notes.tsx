@@ -139,7 +139,22 @@ export default function MoodNotesScreen() {
       <FlatList 
         style={styles.flatList}
         data={notes}
-        renderItem={({ item }) => <Text style={styles.flatListText}>{item.createdAt} - {item.text} mood: {item.mood} ({item.syncStatus})</Text>}
+        renderItem={({ item }) => (
+          <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 4 }}>
+            <TouchableOpacity
+              style={{ borderWidth: 1, borderColor: 'gray', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginRight: 8 }}
+              onPress={async () => {
+                const updatedNotes = notes.filter((n) => n.id !== item.id);
+                setNotes(updatedNotes);
+                await AsyncStorage.setItem('moodNotes', JSON.stringify(updatedNotes));
+                setStatus('Note deleted from this device.');
+              }}
+            >
+              <Text style={{ fontSize: 12, color: 'red' }}>Delete</Text>
+            </TouchableOpacity>
+            <Text style={[styles.flatListText, { flex: 1 }]}>{item.createdAt} - {item.text} mood: {item.mood} ({item.syncStatus})</Text>
+          </View>
+        )}
         keyExtractor={(item) => item.id}
       />
     </View>

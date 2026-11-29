@@ -35,8 +35,6 @@ export default function ExerciseScreen() {
       </Animated.View>
       <View style={styles.buttonRow}>
         <Button title="Breathing Exercise" onPress={startAnimation} />
-        <Button title="exercise 2" onPress={() => {}} />
-        <Button title="exercise 3" onPress={() => {}} />
       </View>
     </View>
   );
@@ -68,13 +66,13 @@ const styles = StyleSheet.create({
         width: 120,
         height: 120,
         borderRadius: 60,
-        backgroundColor: "#B8D8F0",
+        backgroundColor: "#00ffff",
         alignItems: "center",
         justifyContent: "center",
         marginBottom: 24,
     },
     breathingText: {
-        color: "#333333",
         fontSize: 18,
+        fontWeight: "bold",
     },
 });

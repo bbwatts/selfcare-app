@@ -4,7 +4,3 @@ website, mobile application, sqlite database, dont store data in json or js file
 have notes have modification and delete
 
 need to be able to deploy by tuesday
-
-need to use npx eas build to build app but it needs to be initialized
-select all when prompted, might need to run eas initialize command.
-might need a keystore file
