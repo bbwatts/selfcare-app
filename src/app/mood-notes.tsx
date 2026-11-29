@@ -75,9 +75,13 @@ export default function MoodNotesScreen() {
 
   useEffect(() => {
     const loadNotes = async () => {
+      try {
       const savedNotes = await AsyncStorage.getItem('moodNotes');
       if (savedNotes) {
         setNotes(JSON.parse(savedNotes));
+      }} 
+      catch {
+        setStatus('Unable to load your notes.');
       }
     };
     loadNotes();
@@ -98,6 +102,7 @@ export default function MoodNotesScreen() {
       return;
     }
 
+    try {
     if (editingId) {
       const updatedNotes = notes.map((n) => n.id === editingId ? { ...n, text: note.text.trim(), mood } : n);
       setNotes(updatedNotes);
@@ -116,6 +121,10 @@ export default function MoodNotesScreen() {
     setNote({ text: '', createdAt: '', id: '', syncStatus: '', mood: 0 });
     setMood(0);
     setStatus('Note saved on this device.');
+    } 
+    catch {
+      setStatus('Unable to save your note. Please try again.');
+    }
   };
 
   return (
