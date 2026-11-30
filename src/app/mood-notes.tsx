@@ -59,6 +59,9 @@ const styles = StyleSheet.create({
     color: "blue",
     fontWeight: "bold",
   },
+  averagemood: {
+    color: "#898989",
+  }
 });
 
 export default function MoodNotesScreen() {
@@ -150,11 +153,13 @@ export default function MoodNotesScreen() {
   }
 };
 
-const filteredNotes = notes.filter((n) =>
-  n.text.toLowerCase().includes(search.toLowerCase())
-);
+  const filteredNotes = notes.filter((n) =>
+    n.text.toLowerCase().includes(search.toLowerCase())
+  );
 
-const notesById = new Map(notes.map((n) => [n.id, n]));
+  const notesById = new Map(notes.map((n) => [n.id, n]));
+
+  const avgMood = notes.length ? (notes.reduce((sum, n) => sum + n.mood, 0) / notes.length).toFixed(1) : '0';
 
   return (
     <View style={styles.container}>
@@ -191,6 +196,7 @@ const notesById = new Map(notes.map((n) => [n.id, n]));
         placeholder="Search notes..."
         style={styles.inputText}
       />
+      <Text style={styles.averagemood}>Average mood: {avgMood} across {notes.length} note(s)</Text>
       <Text style={styles.centeredText}>Saved Notes:</Text>
       <FlatList 
         style={styles.flatList}
