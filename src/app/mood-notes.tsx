@@ -181,6 +181,7 @@ export default function MoodNotesScreen() {
         value={note.text}
         onChangeText={(text) => setNote({...note, text})}
         placeholder="Enter a note about your mood."
+        placeholderTextColor="#898989"
         style={styles.inputText}
       />
       <Text style={styles.statusmessage}>{note.text.length} / 200 characters</Text>
@@ -194,6 +195,7 @@ export default function MoodNotesScreen() {
         value={search}
         onChangeText={setSearch}
         placeholder="Search notes..."
+        placeholderTextColor="#898989"
         style={styles.inputText}
       />
       <Text style={styles.averagemood}>Average mood: {avgMood} across {notes.length} note(s)</Text>
