@@ -74,6 +74,8 @@ export default function MoodNotesScreen() {
 
   const [editingId, setEditingId] = useState<string | null>(null);
 
+  const [search, setSearch] = useState('');
+
   useEffect(() => {
   const loadNotes = async () => {
     try {
@@ -148,6 +150,10 @@ export default function MoodNotesScreen() {
   }
 };
 
+const filteredNotes = notes.filter((n) =>
+  n.text.toLowerCase().includes(search.toLowerCase())
+);
+
   return (
     <View style={styles.container}>
         <Text style={styles.centeredText}>Mood Notes</Text>
@@ -177,10 +183,16 @@ export default function MoodNotesScreen() {
       <View style={styles.button}>
         <Button title="Sync Now" onPress={syncNow} />
       </View>
+      <TextInput
+        value={search}
+        onChangeText={setSearch}
+        placeholder="Search notes..."
+        style={styles.inputText}
+      />
       <Text style={styles.centeredText}>Saved Notes:</Text>
       <FlatList 
         style={styles.flatList}
-        data={notes}
+        data={filteredNotes}
         renderItem={({ item }) => (
           <View style={{ flexDirection: 'row', alignItems: 'center', marginVertical: 4 }}>
             <TouchableOpacity
