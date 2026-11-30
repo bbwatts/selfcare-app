@@ -129,6 +129,25 @@ export default function MoodNotesScreen() {
     }
   };
 
+  const syncNow = async () => {
+  if (!dbRef.current) {
+    setStatus('Database is still loading. Try again in a second.');
+    return;
+  }
+  try {
+    const result = await dbRef.current.runAsync('UPDATE notes SET syncStatus = ? WHERE syncStatus = ?', 'synced', 'pending');
+    if (result.changes === 0) {
+      setStatus('All notes are already synced.');
+      return;
+    }
+    const savedNotes = await dbRef.current.getAllAsync<MoodNote>('SELECT * FROM notes');
+    setNotes(savedNotes);
+    setStatus(`Synced ${result.changes} note(s).`);
+  } catch {
+    setStatus('Unable to sync your notes. Please try again.');
+  }
+};
+
   return (
     <View style={styles.container}>
         <Text style={styles.centeredText}>Mood Notes</Text>
@@ -156,7 +175,7 @@ export default function MoodNotesScreen() {
         <Button title="Save Note" onPress={saveNote} />
       </View>
       <View style={styles.button}>
-        <Button title="Sync Now" onPress={() => {}} />
+        <Button title="Sync Now" onPress={syncNow} />
       </View>
       <Text style={styles.centeredText}>Saved Notes:</Text>
       <FlatList 
