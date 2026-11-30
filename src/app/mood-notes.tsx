@@ -1,4 +1,4 @@
-import { useState, useEffect } from "react";
+import { useState, useEffect, useRef } from "react";
 import { View, TextInput, Button, Text, StyleSheet, FlatList, TouchableOpacity, Alert } from "react-native";
 import * as SQLite from "expo-sqlite";
 
@@ -61,9 +61,8 @@ const styles = StyleSheet.create({
   },
 });
 
-const db = SQLite.openDatabaseSync('notes.db');
-
 export default function MoodNotesScreen() {
+  const dbRef = useRef<SQLite.SQLiteDatabase | null>(null);
 
   const [note, setNote] = useState<MoodNote>({text: '', createdAt: '', id: '', syncStatus: '', mood: 0});
 
@@ -76,14 +75,19 @@ export default function MoodNotesScreen() {
   const [editingId, setEditingId] = useState<string | null>(null);
 
   useEffect(() => {
-      try {
-        db.execSync(`CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY NOT NULL, text TEXT NOT NULL, createdAt TEXT NOT NULL, mood INTEGER NOT NULL, syncStatus TEXT NOT NULL);`);
-        const savedNotes = db.getAllSync<MoodNote>('SELECT * FROM notes');
-        setNotes(savedNotes);
-      } catch {
-          setStatus('Unable to load your notes.');
-      }
-  }, []);
+  const loadNotes = async () => {
+    try {
+      const database = await SQLite.openDatabaseAsync('notes.db');
+      dbRef.current = database;
+      await database.execAsync(`CREATE TABLE IF NOT EXISTS notes (id TEXT PRIMARY KEY NOT NULL, text TEXT NOT NULL, createdAt TEXT NOT NULL, mood INTEGER NOT NULL, syncStatus TEXT NOT NULL);`);
+      const savedNotes = await database.getAllAsync<MoodNote>('SELECT * FROM notes');
+      setNotes(savedNotes);
+    } catch {
+      setStatus('Unable to load your notes.');
+    }
+  };
+  loadNotes();
+}, []);
 
   const saveNote = async () => {
     //uses trim to handle string better
@@ -102,9 +106,9 @@ export default function MoodNotesScreen() {
 
     try {
     if (editingId) {
-      const updatedNotes = notes.map((n) => n.id === editingId ? { ...n, text: note.text.trim(), mood } : n);
+      const updatedNotes = notes.map((n) => n.id === editingId ? { ...n, text: note.text.trim(), mood, syncStatus: 'pending' } : n);
       setNotes(updatedNotes);
-      db.runSync('UPDATE notes SET text = ?, mood = ?, syncStatus = ? WHERE id = ?', [note.text.trim(), mood, 'pending', editingId]);
+      await dbRef.current?.runAsync('UPDATE notes SET text = ?, mood = ?, syncStatus = ? WHERE id = ?', note.text.trim(), mood, 'pending', editingId);
       setEditingId(null);
       setNote({ text: '', createdAt: '', id: '', syncStatus: '', mood: 0 });
       setMood(0);
@@ -115,7 +119,7 @@ export default function MoodNotesScreen() {
     const newNote = { text: note.text.trim(), createdAt: new Date().toLocaleString(), id: Date.now().toString(), syncStatus: 'pending', mood };
     const updatedNotes = [...notes, newNote];
     setNotes(updatedNotes);
-    db.runSync('INSERT INTO notes (id, text, createdAt, mood, syncStatus) VALUES (?, ?, ?, ?, ?)', [newNote.id, newNote.text, newNote.createdAt, newNote.mood, newNote.syncStatus]);
+    await dbRef.current?.runAsync('INSERT INTO notes (id, text, createdAt, mood, syncStatus) VALUES (?, ?, ?, ?, ?)', newNote.id, newNote.text, newNote.createdAt, newNote.mood, newNote.syncStatus);
     setNote({ text: '', createdAt: '', id: '', syncStatus: '', mood: 0 });
     setMood(0);
     setStatus('Note saved on this device.');
@@ -166,7 +170,7 @@ export default function MoodNotesScreen() {
               onPress={async () => {
                 const updatedNotes = notes.filter((n) => n.id !== item.id);
                 setNotes(updatedNotes);
-                db.runSync('DELETE FROM notes WHERE id = ?', [item.id]);
+                await dbRef.current?.runAsync('DELETE FROM notes WHERE id = ?', item.id);
                 setStatus('Note deleted from this device.');
               }}>
               <Text style={{ fontSize: 12, color: 'red' }}>Delete</Text>
