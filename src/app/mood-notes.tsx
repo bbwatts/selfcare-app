@@ -154,6 +154,8 @@ const filteredNotes = notes.filter((n) =>
   n.text.toLowerCase().includes(search.toLowerCase())
 );
 
+const notesById = new Map(notes.map((n) => [n.id, n]));
+
   return (
     <View style={styles.container}>
         <Text style={styles.centeredText}>Mood Notes</Text>
@@ -210,7 +212,7 @@ const filteredNotes = notes.filter((n) =>
               //edit button to edit the note and save over the old note
               style={{ borderWidth: 1, borderColor: 'gray', borderRadius: 6, paddingHorizontal: 8, paddingVertical: 4, marginRight: 8 }}
               onPress={() => {
-                const noteToEdit = notes.find((n) => n.id === item.id);
+                const noteToEdit = notesById.get(item.id);
                 if (noteToEdit) {
                   setNote(noteToEdit);
                   setMood(noteToEdit.mood);
